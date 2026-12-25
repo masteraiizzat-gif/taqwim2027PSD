@@ -58,6 +58,9 @@ for t, n, s, *_ in CUTI: CUTI_D.setdefault(t, s)
 GANTI_D = {t: n for t, n in GANTI}
 KUR_D = {k[0]: i + 1 for i, k in enumerate(KURSUS)}
 OPS_D = {}
+SAH_D = {}
+for s_ in SAH:
+    for t in s_[1]: SAH_D.setdefault(t, []).append(s_)
 for n, _, _, ts, k in OPS:
     for t in ts: OPS_D.setdefault(t, []).append((n, k))
 FILL = {k: (h, tx) for k, h, _, tx in WARNA if k}
@@ -66,6 +69,7 @@ def kod(t, ops=True):
     if t in CUTI_D or t in GANTI_D: out.append("C")
     if t in GGMC: out.append("A")
     if t in KUR_D: out.append("K")
+    if t in SAH_D: out += sorted(s[4] for s in SAH_D[t])
     if ops and t in OPS_D: out.append(OPS_D[t][0][1])
     return out
 def hijri_label(m):
@@ -109,6 +113,13 @@ def nota_induk(m):
     items = [(int(re.match(r"\d+", l)[0]), nota(R(l, SZN, b=True, c=RED))) for l in lines]
     for t, n, s, *_ in KURSUS:
         if t.month == m: items.append((t.day, nota([R(f"{t.day} – {s} ", SZN, b=True, c="0D4F96"), R("(Jangkaan)", SZN, i=True, c="0D4F96")])))
+    g = {}
+    for _, ts, _, s, _ in SAH:
+        if ts[0].month == m: g.setdefault(julat([t.day for t in ts]), []).append(s)
+    satu = [(k, v) for k, v in g.items() if "–" not in k]; dua = [(k, v) for k, v in g.items() if "–" in k]
+    sah = lambda x: nota([R("; ".join(f"{k} – {'; '.join(v)}" for k, v in x) + " ", SZN, b=True, c="0D4F96"), R("(Disahkan)", SZN, b=True, i=True)])
+    for x in (satu, dua):
+        if x: items.append((int(re.match(r"\d+", x[0][0])[0]), sah(x)))
     if m == 5: items.append((1, nota(R("1–2 – GGMC 2027 (Juri Antarabangsa Pak Su Den)", SZN, b=True, c="5B2C83"))))
     for t, n in [(BUKA, "Majlis Berbuka Puasa"), (RAYA, "Jamuan Hari Raya"), (CSR[0], "Program CSR"), (CSR[1], "Program CSR"), (TEAM, "Team Building"), (P2028, f"Mesy. Perancangan 2028; {HARGA.day} – Majlis Penghargaan")]:
         if t.month == m: items.append((t.day, nota([R(f"{t.day} – {n} ", SZN), R("(Cadangan)", SZN, i=True)])))
@@ -127,6 +138,14 @@ def nota_kursus(m):
     out = [nota([R(f"{t.day} – {n} ", SZN, b=True, c="0D4F96")]),
            nota([R(f"{kod_} (Jangkaan)", SZN, b=True, i=True), R(f" · {HARI[t.weekday()]} · {jenis}", SZN)]),
            nota(R(masa + (" (Ramadan)" if m == 2 else ""), SZN))]
+    lain = [x for x in SAH if x[1][0].month == m]
+    if lain:
+        blok = [(t.day, [out[0], nota([R(f"{kod_} (Jangkaan)", SZN, b=True, i=True), R(f" · {HARI[t.weekday()]} · {masa}", SZN)])])]
+        for dk, ts, _, s, _ in lain:
+            blok.append((ts[0].day, [nota([R(f"{julat([x.day for x in ts])} – {s} ", SZN, b=True, c="0D4F96"), R(f"{dk} (Disahkan)", SZN, b=True, i=True)])]))
+        out = [p for _, ps in sorted(blok, key=lambda x: x[0]) for p in ps] + [garis("Program tambahan:")]
+        assert len(out) <= NL2
+        return out + [garis("") for _ in range(NL2 - len(out))]
     if m == 5: out.append(nota(R("1–2 – GGMC 2027 (Juri Antarabangsa Pak Su Den)", SZN, b=True, c="5B2C83")))
     out += [garis("Program tambahan:"), garis("Tenaga pengajar:")]
     return out + [garis("") for _ in range(NL2 - len(out))]
@@ -216,7 +235,7 @@ def hal_kursus():
     t = TBL(w, [ROW([C(w[i], PAR(R(a, 7.5, b=True, c="FFFFFF"), "center", line=180), fill=NAVY) for i, (a, _) in enumerate(kat)], 225),
                 ROW([C(w[i], PAR(R(ks(j), 7.5), "center", line=180), fill=GREY) for i, (_, j) in enumerate(kat)], 225)], bd=1)
     return (kepala("TAQWIM KURSUS PENDEK 2027") + kalendar(False, nota_kursus, NL2, 198, 245, 180) + petunjuk() + TINY(80) + t
-            + PAR(R("Semua kursus berstatus JANGKAAN. Kategori kursus di atas ialah cadangan. Tenaga pengajar belum disahkan dan yuran belum ditetapkan. Kursus satu hari ialah peringkat pengenalan, bukan kelayakan profesional penuh.", 7, b=True), "both", line=165, bef=60)
+            + PAR(R("D01–D04 telah DISAHKAN. K01–K12 berstatus JANGKAAN dan kategorinya di atas ialah cadangan. Tenaga pengajar belum disahkan dan yuran belum ditetapkan. Kursus satu hari ialah peringkat pengenalan, bukan kelayakan profesional penuh.", 7, b=True), "both", line=165, bef=60)
             + nota_penting())
 
 # ---------- halaman terperinci ----------
@@ -247,9 +266,14 @@ def hal_senarai():
         rm = t.month == 2
         data.append([f"{i+1:02d}", BULAN[t.month-1], tl(t), HARI[t.weekday()], n, "1 hari", "9.00 pagi–1.00 tengah hari" if rm else "9.00 pagi–5.00 petang", "Belum disahkan", "Academy Pak Su Den Permas Jaya", "(Jangkaan)", "Ramadan" if rm else ""])
     F = {(r, 9): BABY for r in range(12)}
-    return (tajuk("SENARAI TERPERINCI KURSUS PENDEK 2027", "Dua belas kursus satu hari, semuanya pada hari Sabtu. Semua tarikh ialah jangkaan awal dan boleh dipinda oleh pihak pengurusan.", True)
-        + jadual(cols, ["Bil.", "Bulan", "Tarikh", "Hari", "Nama kursus", "Tempoh", "Masa", "Tenaga pengajar", "Lokasi", "Status", "Catatan"], data, 8.5, 560, ["center", "left", "left", "left", "left", "center", "left", "left", "left", "center", "left"], fills=F)
-        + sub("Ketetapan kursus", 200)
+    sc = [620, 1900, 1250, 4750, 850, 1750, 1750, 1150]; sc.append(IW - sum(sc))
+    sd = [[k, f"{julat([t.day for t in ts])} {BULAN[ts[0].month-1]} {Y}", "–".join(HARI[t.weekday()] for t in ts), n, f"{len(ts)} hari", "Akan dimaklumkan", "Akan dimaklumkan", "(Disahkan)",
+           "Serentak: " + ", ".join(x[0] for x in SAH if x[0] != k and set(x[1]) & set(ts)) if any(x[0] != k and set(x[1]) & set(ts) for x in SAH) else ""] for k, ts, n, _, _ in SAH]
+    return (tajuk("SENARAI TERPERINCI KURSUS PENDEK 2027", "Empat kelas Januari telah disahkan. Dua belas kursus satu hari yang lain ialah jangkaan awal dan boleh dipinda oleh pihak pengurusan.", True)
+        + sub("Kelas disahkan", 0) + jadual(sc, ["Kod", "Tarikh", "Hari", "Nama kelas", "Tempoh", "Masa dan lokasi", "Tenaga pengajar", "Status", "Catatan"], sd, 8.5, 310, ["center", "left", "left", "left", "center", "left", "left", "center", "left"], fills={(r, 7): "92D050" for r in range(len(sd))})
+        + sub("Kursus jangkaan", 140)
+        + jadual(cols, ["Bil.", "Bulan", "Tarikh", "Hari", "Nama kursus", "Tempoh", "Masa", "Tenaga pengajar", "Lokasi", "Status", "Catatan"], data, 8, 400, ["center", "left", "left", "left", "left", "center", "left", "left", "left", "center", "left"], fills=F)
+        + PAR(R("", 2), line=80)
         + teks("Yuran belum ditetapkan dan memerlukan arahan pihak pengurusan. Nama tenaga pengajar hanya dimasukkan selepas kehadiran disahkan.")
         + teks("Kursus satu hari ialah peringkat pengenalan. Kursus ini bukan kelayakan profesional penuh dan tiada pengiktirafan atau akreditasi rasmi dinyatakan.")
         + teks("Semakan pertindihan dan tarikh simpanan bagi setiap kursus terdapat dalam Lampiran C."))
@@ -273,7 +297,7 @@ def hal_ops():
         + PAR([R("Warna: ", 8, b=True)] + [R(x, 8) for x in ["biru gelap (M) = program pengurusan; hijau (L) = latihan dan mesyuarat terapis; kelabu (P) = premis dan stok; emas (G) = majlis. Hari: Isn, Sel, Rab, Kha, Jum, Sab, Ahd."]], bef=60)
         + sub("Asas pemilihan tarikh", 140)
         + teks("Aktiviti rutin dijadualkan pada waktu pagi hari bekerja, supaya sesi petang dan malam pusat rawatan boleh diteruskan. Aktiviti yang berkongsi tarikh disusun berturutan mengikut masa.", aft=40)
-        + teks("Tiada aktiviti jatuh pada tarikh kursus pendek, cuti umum, cuti ganti atau GGMC 2027. Mesyuarat Pengurusan Mei diletakkan pada 11 Mei, selepas GGMC pada 1–2 Mei.", aft=40)
+        + teks("Tiada aktiviti jatuh pada tarikh kelas disahkan, kursus pendek, cuti umum, cuti ganti atau GGMC 2027. Mesyuarat Pengurusan Mei diletakkan pada 11 Mei, selepas GGMC pada 1–2 Mei.", aft=40)
         + teks("Untuk CSR, Team Building, Jamuan Hari Raya dan Majlis Penghargaan, pengurusan perlu menetapkan giliran terapis atau penutupan sementara pusat.", aft=40))
 
 def hal_cuti():
@@ -310,7 +334,7 @@ def hal_sah():
 
 def lamp_a():
     cols = [600, 4900, 2100]; cols.append(IW - sum(cols))
-    s = tajuk("LAMPIRAN A: BANK CADANGAN KURSUS TAMBAHAN", "Semua kursus di bawah ialah (CADANGAN) dan belum diluluskan. Senarai ini tidak menggantikan 12 kursus utama. Tempoh dan prasyarat perlu disahkan.")
+    s = tajuk("LAMPIRAN A: BANK CADANGAN KURSUS TAMBAHAN", "Kursus di bawah ialah (CADANGAN), kecuali yang bertanda D03 dan D04. Senarai ini tidak menggantikan 12 kursus utama. Tempoh dan prasyarat perlu disahkan.")
     n = 0
     for gi, (g, items) in enumerate(BANK):
         if gi == 2: s += PAR(R("", 2), line=20, brk=True)
@@ -335,24 +359,27 @@ def semak(t):
     if t in CUTI_D: x.append(CUTI_D[t])
     if t in GANTI_D: x.append("cuti ganti")
     if t in GGMC: x.append("GGMC 2027")
+    if t in SAH_D: x += [s[2] for s in SAH_D[t]]
     if t in OPS_D: x += [n for n, _ in OPS_D[t]]
     return x
 def lamp_c():
     cols = [600, 1900, 3900, 1700, 5000]; cols.append(IW - sum(cols))
-    ket = {1: "Seminggu sebelum Thaipusam (22 Jan).", 2: "Berada dalam Ramadan. Masa dipendekkan kepada 9.00 pagi–1.00 tengah hari.", 3: "Dalam bulan Syawal, 16 hari selepas cuti Aidilfitri.", 4: "Dua minggu sebelum GGMC 2027 (1–2 Mei).", 5: "Sembilan hari selepas Hari Wesak (20 Mei).",
+    ket = {1: "Antara kelas disahkan 9 Jan dan 23–24 Jan.", 2: "Berada dalam Ramadan. Masa dipendekkan kepada 9.00 pagi–1.00 tengah hari.", 3: "Dalam bulan Syawal, 16 hari selepas cuti Aidilfitri.", 4: "Dua minggu sebelum GGMC 2027 (1–2 Mei).", 5: "Sembilan hari selepas Hari Wesak (20 Mei).",
            6: "Sebelas hari selepas cuti ganti Awal Muharam (8 Jun).", 7: "Lima hari selepas cuti ganti Hari Hol (12 Jul).", 8: "Lima hari selepas cuti ganti Maulidur Rasul (16 Ogos).", 9: "Sembilan hari selepas Hari Malaysia (16 Sep).", 10: "Dua belas hari sebelum Deepavali (28 Okt).", 11: "Tiada cuti umum pada bulan November.", 12: "Dua minggu sebelum Krismas (25 Dis)."}
     rows, F = [], {}
     for i, (t, n, s, j, a) in enumerate(KURSUS):
         c = semak(t); assert not c, (t, c); assert not semak(a) and a.weekday() == 5 and a not in KUR_D
         if t.month == 2: F[(i, 3)] = "FFD966"
         rows.append([f"K{i+1:02d}", tp(t), n, "Perlu perhatian" if t.month == 2 else "Tiada", ket[i + 1], tp(a)])
-    return (tajuk("LAMPIRAN C: SEMAKAN PERTINDIHAN DAN TARIKH SIMPANAN", "Setiap kursus dibandingkan dengan cuti umum, cuti ganti, GGMC 2027 dan aktiviti pengurusan.")
+    return (tajuk("LAMPIRAN C: SEMAKAN PERTINDIHAN DAN TARIKH SIMPANAN", "Setiap kursus jangkaan dibandingkan dengan kelas disahkan, cuti umum, cuti ganti, GGMC 2027 dan aktiviti pengurusan.")
         + jadual(cols, ["Kod", "Tarikh jangkaan", "Kursus", "Pertindihan", "Hasil semakan", "Tarikh simpanan (Cadangan)"], rows, 8.5, 350, ["center", "left", "left", "center", "left", "left"], fills=F)
         + sub("Perkara untuk keputusan pengurusan", 180)
-        + teks("1. Kursus Februari (20 Feb): kekalkan dalam Ramadan dengan masa pendek, atau pindah ke 30 Januari, sebelum Ramadan bermula.")
+        + teks("1. Kursus Februari (20 Feb): kekalkan dalam Ramadan dengan masa pendek, atau pindah ke 10 April, selepas Aidilfitri.")
         + teks("2. GGMC 2027 (1–2 Mei) bertembung dengan Hari Pekerja pada 1 Mei. Pastikan tugas Pak Su Den di pusat diganti sepanjang perjalanan.")
         + teks("3. Tarikh Germany International Massage Championship Competition 2027 belum disahkan. Semak semula kursus dan aktiviti apabila tarikh diterima.")
-        + teks("4. Cuti sekolah KPM 2027 tidak dimasukkan. Semak kalendar KPM jika sasaran peserta melibatkan ibu bapa atau guru."))
+        + teks("4. Cuti sekolah KPM 2027 tidak dimasukkan. Semak kalendar KPM jika sasaran peserta melibatkan ibu bapa atau guru.")
+        + teks("5. Dua kelas disahkan berlangsung serentak pada 23–24 Januari (D02 dan D03), sehari selepas cuti Thaipusam. Pastikan ruang, tenaga pengajar dan bantuan terapis mencukupi.")
+        + teks("6. Kursus Asas Bekam (D04) dan Asas Bekam Kering (K10) hampir sama. Tentukan sama ada K10 dikekalkan sebagai ulangan atau lanjutan."))
 
 # ---------- pemasangan dokumen ----------
 def sect(kind, margins, hdr, ftr, last=False):
@@ -435,7 +462,7 @@ def uji():
     assert (date(Y+1,1,1)-date(Y,1,1)).days == 365 and date(Y,1,1).weekday() == 4 and calendar.monthrange(Y,2)[1] == 28
     assert len(KURSUS) == 12 and all(t.weekday() == 5 for t, *_ in KURSUS) and len(CUTI) == 18
     for n, _, _, ts, _ in OPS:
-        for t in ts: assert t not in CUTI_D and t not in GANTI_D and t not in KUR_D and t not in GGMC, (n, t)
+        for t in ts: assert t not in CUTI_D and t not in GANTI_D and t not in KUR_D and t not in GGMC and t not in SAH_D, (n, t)
     semua = set(CUTI_D)
     for t, n in GANTI: # semula daripada peraturan Johor
         s = max(x for x in CUTI_D if x.weekday() == 6 and x < t); y = s

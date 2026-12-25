@@ -40,8 +40,8 @@ ISLAM = [(d(6,1),"Israk dan Mikraj (27 Rejab 1448H)"),(d(24,2),"Nuzul al-Quran (
 
 # (tarikh, nama penuh, nama ringkas, kategori cadangan, tarikh simpanan)
 KURSUS = [
- (d(16,1),"Asas Urutan Tradisional Jawa","Asas Urutan Tradisional Jawa","Kursus pendek",d(9,1)),
- (d(20,2),"Personal Branding & Marketing Terapis","Personal Branding Terapis","Keusahawanan",d(30,1)),
+ (d(16,1),"Asas Urutan Tradisional Jawa","Asas Urutan Tradisional Jawa","Kursus pendek",d(20,3)),
+ (d(20,2),"Personal Branding & Marketing Terapis","Personal Branding Terapis","Keusahawanan",d(10,4)),
  (d(27,3),"Asas Refleksologi Kaki","Asas Refleksologi Kaki","Kursus pendek",d(3,4)),
  (d(17,4),"Urutan Kepala, Bahu & Tengkuk","Urutan Kepala, Bahu & Tengkuk","Kursus pendek",d(24,4)),
  (d(29,5),"Pengenalan Sports Massage","Pengenalan Sports Massage","Pembangunan profesional",d(12,6)),
@@ -52,6 +52,13 @@ KURSUS = [
  (d(16,10),"Asas Bekam Kering","Asas Bekam Kering","Kursus pendek",d(23,10)),
  (d(20,11),"Urutan Signature Bro Zil","Urutan Signature Bro Zil","Masterclass",d(27,11)),
  (d(11,12),"Grandmaster Skill Signature Pak Su Den","Grandmaster Skill Pak Su Den","Masterclass",d(4,12))]
+
+# Kelas yang telah DISAHKAN: (kod, senarai tarikh, nama penuh, nama ringkas, kod warna)
+SAH = [
+ ("D01",[d(9,1)],"Kelas Bone Therapy","Bone Therapy","K"),
+ ("D02",[d(23,1),d(24,1)],"Kelas Urutan Saraf Wanita Secara Tradisional Pak Su Den","Urutan Saraf Wanita","W"),
+ ("D03",[d(23,1),d(24,1)],"Kelas Urutan Seluruh Badan Secara Tradisional Pak Su Den","Urutan Seluruh Badan","K"),
+ ("D04",[d(30,1)],"Kursus Asas Bekam","Asas Bekam","K")]
 
 GGMC = [d(1,5), d(2,5)]
 
@@ -95,7 +102,7 @@ BANK = [
  ("Asas Urutan Tradisional Melayu",S1,"Tiada; peringkat pengenalan"),
  ("Asas Urutan Tradisional Jawa",S1,"Tiada; berkait dengan K01"),
  ("Urutan Separuh Badan",S1,"Digalakkan selepas kursus asas urutan"),
- ("Urutan Seluruh Badan",S2,"Kursus asas urutan; penilaian amali"),
+ ("Urutan Seluruh Badan","2 hari","Kelas disahkan pada 23–24 Januari (D03); kursus asas urutan digalakkan"),
  ("Urutan Aroma Terapi",S1,"Asas urutan; pengetahuan alahan dan kontraindikasi minyak"),
  ("Urutan Sengkak Tradisional",S2,"Terapis berpengalaman; saringan kontraindikasi; penilaian amali"),
  ("Urutan Selepas Bersalin",PJ,"Terapis berpengalaman; anatomi; saringan kesihatan; penilaian kompetensi"),
@@ -111,7 +118,7 @@ BANK = [
  ("Posture & Body Mechanics Therapist",S1,"Untuk terapis aktif"),
  ("Teknik Penjagaan Diri Terapis",S1,"Untuk terapis aktif")]),
 ("C. Terapi komplementari",[
- ("Asas Bekam",S2,"Kebersihan dan kawalan jangkitan; penilaian amali; semak keperluan peraturan"),
+ ("Asas Bekam",S1,"Kelas disahkan pada 30 Januari (D04); kawalan jangkitan; semak keperluan peraturan"),
  ("Bekam Api",S2,"Asas Bekam; latihan keselamatan api; penilaian amali"),
  ("Asas Refleksologi",S1,"Tiada; berkait dengan K03"),
  ("Foot Spa & Foot Treatment",S1,"Kebersihan peralatan dan saringan kulit"),
