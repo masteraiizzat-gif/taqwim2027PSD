@@ -1,11 +1,11 @@
 """Jana TAQWIM 2027 PSD (Word + PDF). Guna: python3 src/build.py   (perlu python-docx dan LibreOffice)"""
-import calendar, os, re, shutil, subprocess, sys, uuid, zipfile
+import calendar, itertools, os, re, shutil, subprocess, sys, uuid, zipfile
 from datetime import date
 from xml.sax.saxutils import escape
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from docx import Document
 from docx.oxml import parse_xml
-from docx.oxml.ns import nsdecls
+from docx.oxml.ns import nsdecls, qn
 from docx.shared import Pt, Emu
 from docx.enum.text import WD_ALIGN_PARAGRAPH
 from data import *
@@ -185,16 +185,16 @@ def kalendar(ops, notes, nl, rh, mh, dh):
     return TBL(GRID, rows)
 
 def kepala(tajuk2=None):
-    l, m_, r = 3500, CW - 7000, 3500
+    g1, l, r, g2 = 1420, 3800, 4180, 1040; m_ = CW - g1 - l - r - g2
     g = '<w:bottom w:val="single" w:sz="12" w:space="0" w:color="%s"/>' % GOLD
     ls = lambda a, b: PAR([R(a + " ", 6.5, b=True, c=NAVY) if a else "", R(b, 6.5)], line=150)
     rs = lambda a, b: PAR([R(a + " ", 6.5, b=True, c=NAVY), R(b, 6.5)], "right", line=150)
-    left = [ls("Alamat:", "22G, Jalan Permas 15/1, Bandar Baru Permas Jaya,"), ls("", "81750 Masai, Johor Bahru, Johor"), ls("Pusat rawatan:", "9.00 pagi hingga 10.00 malam"), ls("Kursus pendek (1 hari):", "9.00 pagi hingga 5.00 petang")]
+    left = [ls("Akademik & Pusat Rawatan Tradisional & Komplementari Pak Su Den", ""), ls("Alamat:", "22G, Jalan Permas 15/1, Bandar Baru Permas Jaya,"), ls("", "81750 Masai, Johor Bahru, Johor"), ls("Pusat rawatan:", "9.00 pagi hingga 10.00 malam"), ls("Kursus pendek (1 hari):", "9.00 pagi hingga 5.00 petang")]
     right = [rs("Kod dokumen:", "PSD/TAQWIM/2027/01"), rs("Versi:", "1.0"), rs("Status:", "Draf Perancangan"), rs("", "Warisan Tradisional, Sentuhan Profesional")]
     mid = [PAR(R(tajuk2 or "TAQWIM TAHUNAN 2027", 18 if not tajuk2 else 16, b=True, c=NAVY, f=HEAD), "center", line=400, style="Heading1"),
-           PAR(R("ACADEMY & PUSAT RAWATAN & HOLISTIK PAK SU DEN", 9.5, b=True, c=BLUE, f=HEAD), "center", line=230),
+           PAR(R("ACADEMY & PUSAT RAWATAN & HOLISTIK PAK SU DEN", 9, b=True, c=BLUE, f=HEAD), "center", line=230),
            PAR(R("PERMAS JAYA, JOHOR BAHRU", 8, b=True, c="7A6110", f=HEAD), "center", line=190)]
-    return TBL([l, m_, r], [ROW([C(l, left, bd=g), C(m_, mid, bd=g), C(r, right, bd=g)], 930)]) + TINY(50)
+    return TBL([g1, l, m_, r, g2], [ROW([C(g1, PAR(R("@@logo_pusat@@", 6)), bd=g), C(l, left, bd=g, mar=(0, 60, 0, 0)), C(m_, mid, bd=g), C(r, right, bd=g, mar=(0, 0, 0, 130)), C(g2, PAR(R("@@logo_academy@@", 6), "center"), bd=g)], 930)]) + TINY(50)
 
 def petunjuk():
     sw, lb, gp = 460, 2560, 147
@@ -382,17 +382,29 @@ def lamp_c():
         + teks("6. Kursus Asas Bekam (D04) dan Asas Bekam Kering (K10) hampir sama. Tentukan sama ada K10 dikekalkan sebagai ulangan atau lanjutan."))
 
 # ---------- pemasangan dokumen ----------
+NID = itertools.count(100)
+def logo(doc):
+    """Ganti token @@nama@@ dalam kepala halaman dengan logo sebaris."""
+    for r in list(doc.element.body.iter(qn("w:r"))):
+        m = re.fullmatch(r"@@(\w+)@@", "".join(t.text or "" for t in r.iter(qn("w:t"))))
+        if m:
+            il = doc.part.new_pic_inline(os.path.join(HERE, m[1] + ".png"), height=Emu(int(1.4 * 360000)))
+            dp = il.find(qn("wp:docPr")); dp.set("id", str(next(NID))); dp.set("descr", "Logo " + ("Pusat Rawatan" if "pusat" in m[1] else "Academy") + " Pak Su Den")
+            for t in list(r.iter(qn("w:t"))): r.remove(t)
+            dr = parse_xml(f"<w:drawing {NS}/>"); dr.append(il); r.append(dr)
+
 def sect(kind, margins, hdr, ftr, last=False):
     t, r_, b, l = margins
     x = (f'<w:sectPr {nsdecls("w","r")}><w:headerReference w:type="default" r:id="{hdr}"/><w:footerReference w:type="default" r:id="{ftr}"/>' + ('<w:type w:val="nextPage"/>')
          + f'<w:pgSz w:w="{PW}" w:h="{PH}" w:orient="landscape"/><w:pgMar w:top="{t}" w:right="{r_}" w:bottom="{b}" w:left="{l}" w:header="150" w:footer="280" w:gutter="0"/></w:sectPr>')
     return x
-def anchor(par, img, cm):
-    """Tera air logo asal, di belakang teks dan di tengah halaman."""
+def anchor(par, img, cm, pos=None, nama="Logo Pak Su Den sebagai tera air"):
+    """Imej terapung: tera air di tengah halaman, atau pada kedudukan pos=(x, y) dalam cm."""
     run = par.add_run(); run.add_picture(img, width=Emu(int(cm * 360000)))
+    px, py = [f"<wp:posOffset>{int(v * 360000)}</wp:posOffset>" for v in pos] if pos else ["<wp:align>center</wp:align>"] * 2
     inline = run._r.find(".//{*}inline"); g = inline.find("{*}graphic"); ext = inline.find("{*}extent")
     xml = (f'<wp:anchor {nsdecls("wp","a","pic","r")} distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="1" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/>'
-           f'<wp:positionH relativeFrom="page"><wp:align>center</wp:align></wp:positionH><wp:positionV relativeFrom="page"><wp:align>center</wp:align></wp:positionV><wp:extent cx="{ext.get("cx")}" cy="{ext.get("cy")}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="{abs(hash(id(par)))%9000+1}" name="Tera air Pak Su Den" descr="Logo Pak Su Den sebagai tera air"/><wp:cNvGraphicFramePr/></wp:anchor>')
+           f'<wp:positionH relativeFrom="page">{px}</wp:positionH><wp:positionV relativeFrom="page">{py}</wp:positionV><wp:extent cx="{ext.get("cx")}" cy="{ext.get("cy")}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="{next(NID)}" name="{nama}" descr="{nama}"/><wp:cNvGraphicFramePr/></wp:anchor>')
     a = parse_xml(xml); a.append(g); inline.getparent().replace(inline, a)
 
 def bina(parts, fn, title):
@@ -414,6 +426,8 @@ def bina(parts, fn, title):
         s = doc.sections[i]
         s.header.is_linked_to_previous = False; s.footer.is_linked_to_previous = False
         hp = s.header.paragraphs[0]; hp.paragraph_format.line_spacing = Pt(1); anchor(hp, os.path.join(HERE, "tera_air_psd.jpg"), 20.5)
+        if ft:
+            anchor(hp, os.path.join(HERE, "logo_pusat.png"), 1.5, (25.95, 0.5), "Logo Pusat Rawatan Pak Su Den"); anchor(hp, os.path.join(HERE, "logo_academy.png"), 0.9, (27.55, 0.46), "Logo Academy Pak Su Den")
         fp = s.footer.paragraphs[0]
         if ft:
             f = lambda c: f'<w:fldSimple {NS} w:instr="{c}"><w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial"/><w:sz w:val="15"/></w:rPr><w:t>1</w:t></w:r></w:fldSimple>'
@@ -433,6 +447,7 @@ def bina(parts, fn, title):
             p = parse_xml(f'<w:p {NS}><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr></w:p>'); p.pPr.append(sp); body.append(p)
         else:
             body.append(parse_xml(TINY().replace("<w:p>", f"<w:p {NS}>", 1))); body.append(sp)
+    logo(doc)
     out = os.path.join(OUT, fn + ".docx"); doc.save(out); benam_fon(out)
     subprocess.run(["soffice", "--headless", "--convert-to", "pdf:writer_pdf_Export:{\"Quality\":{\"type\":\"long\",\"value\":\"100\"},\"ReduceImageResolution\":{\"type\":\"boolean\",\"value\":\"false\"},\"ExportBookmarks\":{\"type\":\"boolean\",\"value\":\"true\"}}", "--outdir", OUT, out], check=True, capture_output=True)
 
