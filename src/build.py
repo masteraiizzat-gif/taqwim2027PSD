@@ -195,7 +195,7 @@ NOTA2 = "Program yang ditandakan sebagai (JANGKAAN) merupakan perancangan awal d
 KUNCI = "M (lajur pertama) = nombor minggu ISO 8601; 1–3 Januari 2027 berada dalam Minggu 53 tahun 2026. Sempadan tebal = dua aktiviti pada tarikh sama. * Cuti ganti dikira mengikut peraturan Kerajaan Negeri Johor. Tarikh Islam tertakluk kepada pengisytiharan rasmi. Status operasi pada cuti umum ditentukan oleh pengurusan."
 def nota_penting(sz=6.5, ln=150):
     return PAR(R(KUNCI, sz, i=True), "both", line=ln, bef=50) + PAR([R("NOTA PENTING: ", sz, b=True, c=RED), R(NOTA1 + " " + NOTA2, sz)], "both", line=ln, bef=20)
-TT = [("DISEDIAKAN OLEH", "Muhammad Izzat Bin Ahamad Murad", "Admin"), ("DISEMAK OLEH", "Muhd Abiddin Bin Ahmad", "Pengurus Pusat"), ("DISAHKAN OLEH", "Abu Mansor Bin Kasin", "Pengarah Pusat")]
+TT = [("DISEDIAKAN OLEH", "Muhammad Izzat Bin Ahamad Murad", "Admin"), ("DISEMAK OLEH", "Mohd Abiddin Bin Ahmad", "Pengurus Pusat"), ("DISAHKAN OLEH", "Abu Mansor Bin Kasin", "Pengarah Pusat")]
 def tandatangan(big=False, w=CW):
     k = 1.25 if big else 1
     c3 = [w // 3] * 3; none = '<w:top w:val="nil"/>'
